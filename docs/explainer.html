@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How tiny-gpt writes a story</title>
+<style>
+  :root {
+    --night: #222c54; --page: #f5f7ff; --ink: #1c2447; --soft: #5a6389; --line: #cdd4ec;
+    --lamp: 255, 196, 61; --bar: #9aa6d1; --pick: #a35c00; --train: #8492c4; --val: #2f459c;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--night); }
+  body {
+    margin: 0 auto; max-width: 860px; padding: 32px 20px 56px; color: #eef1ff;
+    font: 17px/1.55 "Gill Sans", "Gill Sans MT", "Trebuchet MS", system-ui, sans-serif;
+  }
+  h1 { font: 600 34px/1.2 "Iowan Old Style", Charter, Georgia, serif; margin: 0 0 8px; }
+  p { margin: 0; max-width: 66ch; }
+  button { font: inherit; cursor: pointer; }
+  button:focus-visible { outline: 3px solid rgb(var(--lamp)); outline-offset: 2px; }
+  .caption { min-height: 122px; margin-top: 28px; }
+  .caption h2 { font: 600 23px/1.3 "Iowan Old Style", Charter, Georgia, serif; margin: 0 0 4px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 20px; }
+  .controls button { color: #eef1ff; border: 1px solid #8d99cc; background: none; padding: 8px 18px; border-radius: 4px; }
+  .controls button:first-child { background: rgb(var(--lamp)); border-color: rgb(var(--lamp)); color: var(--ink); min-width: 92px; }
+  .controls button:disabled { opacity: .4; cursor: default; }
+  .controls span { margin-left: 6px; }
+  .page { background: var(--page); color: var(--ink); padding: 28px clamp(18px, 5vw, 44px); border-radius: 3px; min-height: 460px; }
+  .story { font: 23px/1.65 "Iowan Old Style", Charter, Georgia, serif; min-height: 190px; }
+  .story span { border-radius: 4px; transition: background .35s; }
+  .story .new { text-decoration: underline; text-decoration-color: var(--pick); text-decoration-thickness: 3px; text-underline-offset: 5px; }
+  .cut span { box-shadow: 0 0 0 1px var(--line); }
+  .panel { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .row { display: grid; grid-template-columns: 110px 1fr 62px; gap: 10px; align-items: center; height: 27px; }
+  .row b { font-weight: 400; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+  .row i { display: block; height: 16px; background: var(--bar); border-radius: 0 4px 4px 0; min-width: 2px; transition: width .4s; }
+  .row em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
+  .row.picked i { background: var(--pick); } .row.picked b { font-weight: 700; }
+  .merge { display: flex; gap: 5px; margin-bottom: 8px; }
+  .merge span { border: 1px solid var(--bar); border-radius: 4px; padding: 2px 10px; min-width: 32px; text-align: center; white-space: pre; }
+  .merge:last-child span { background: rgb(var(--lamp)); border-color: rgb(var(--lamp)); }
+  svg { width: 100%; height: auto; display: block; } svg text { fill: var(--soft); font-size: 15px; }
+  .tip { min-height: 26px; color: var(--soft); font-variant-numeric: tabular-nums; }
+  @media (max-width: 520px) { .story { font-size: 19px; } .row { grid-template-columns: 84px 1fr 56px; } svg text { font-size: 24px; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<h1>How tiny-gpt writes a story</h1>
+<p>Recorded from the trained model. It only ever does one thing: guess the next piece of text.</p>
+
+<div class="caption" aria-live="polite"><h2 id="title"></h2><p id="text"></p></div>
+<div class="controls">
+  <button id="play"></button><button id="back">Back</button><button id="next">Next</button>
+  <span id="count"></span>
+</div>
+<div class="page">
+  <div class="story" id="story"></div>
+  <div class="panel" id="panel"></div>
+</div>
+
+<script src="trace.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const percent = (p) => (p * 100).toFixed(1) + "%";
+const visible = (s) => s.replace(/^ /, "␣").replace(/\n/g, "↵");
+const first = TRACE.steps[0];
+const last = TRACE.history.at(-1), start = TRACE.history[0];
+
+const STEPS = [
+  { title: "Cut the text into pieces", cut: true, panel: merges,
+    text: `The tokenizer starts from single letters and joins the pairs it saw most often in training. Here is “little” being put together. ␣ is a space. The vocabulary has ${TRACE.vocab.toLocaleString("en")} pieces.` },
+  { title: "Look back at what came before", light: true, panel: () => [],
+    text: "To guess the next piece, the last one gathers information from all earlier pieces. Brighter means it took more. This is attention, averaged over the heads of the last layer and shown relative to the brightest piece." },
+  { title: "Give every piece a chance", light: true, panel: () => bars(first, false),
+    text: `The model scores all ${TRACE.vocab.toLocaleString("en")} pieces and turns the scores into chances. These are the eight likeliest.` },
+  { title: "Pick one", panel: () => bars(first, true), written: 1,
+    text: `It draws at random, but likely pieces win more often. This time it drew “${visible(first.picked)}”, which had a ${percent(first.chance)} chance. Always taking the top piece would give the same story every time.` },
+  { title: "Add it and start again", light: true, write: true,
+    text: "The new piece joins the text and the whole process repeats. Nothing is planned ahead: the story appears one guess at a time." },
+  { title: "Where the guesses come from", chart: true, panel: curve,
+    text: `Training began with 12.2 million random numbers. Each step showed the model real stories and nudged those numbers towards better guesses. Between step ${start.step.toLocaleString("en")} and step ${last.step.toLocaleString("en")}, its error on unseen stories fell from ${start.val.toFixed(2)} to ${last.val.toFixed(2)}.` },
+];
+
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let step = 0, playing = !still, written = 0, timer;
+
+function element(tag, text = "", className = "") {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  el.className = className;
+  return el;
+}
+
+function merges() {
+  return TRACE.merges.map((pieces) => {
+    const row = element("div", "", "merge");
+    row.append(...pieces.map((p) => element("span", visible(p))));
+    return row;
+  });
+}
+
+function bars(s, showPick) {
+  const rows = s.top.map(([piece, chance]) => [piece, chance, piece === s.picked]);
+  if (showPick && !rows.some((r) => r[2])) rows[7] = [s.picked, s.chance, true];
+  return rows.map(([piece, chance, picked]) => {
+    const row = element("div", "", "row" + (showPick && picked ? " picked" : ""));
+    const track = element("div"), bar = element("i");
+    bar.style.width = chance * 100 + "%";
+    track.append(bar);
+    row.append(element("b", visible(piece)), track, element("em", percent(chance)));
+    return row;
+  });
+}
+
+function curve() {
+  const W = 760, H = 250, L = 44, R = 130, B = 34, T = 12;
+  const h = TRACE.history, top = Math.ceil(Math.max(TRACE.bigram, ...h.map((r) => r.train)) * 2) / 2;
+  const x = (s) => L + ((s - h[0].step) / (h.at(-1).step - h[0].step)) * (W - L - R), y = (v) => H - B - ((v - 1) / (top - 1)) * (H - B - T);
+  const path = (key) => "M" + h.map((r) => `${x(r.step).toFixed(1)} ${y(r[key]).toFixed(1)}`).join("L");
+  const ticks = Array.from({ length: Math.floor(top) }, (_, i) => i + 1);
+  const box = element("div");
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Error on unseen stories fell from ${h[0].val} to ${h.at(-1).val} over ${h.at(-1).step} steps">
+    ${ticks.map((v) => `<path d="M${L} ${y(v)}H${W - R}" stroke="var(--line)"/><text x="${L - 10}" y="${y(v) + 5}" text-anchor="end">${v}</text>`).join("")}
+    <path d="M${L} ${y(TRACE.bigram)}H${W - R}" stroke="var(--pick)" stroke-width="2" stroke-dasharray="6 5"/>
+    <text x="${W - R + 8}" y="${y(TRACE.bigram) + 5}">word pairs only</text>
+    <path d="${path("train")}" fill="none" stroke="var(--train)" stroke-width="2" stroke-dasharray="2 4"/>
+    <path d="${path("val")}" fill="none" stroke="var(--val)" stroke-width="2.5" pathLength="1" id="line"/>
+    <text x="${W - R + 8}" y="${y(h.at(-1).val) + 5}">unseen stories</text>
+    <text x="${L}" y="${H - 8}">step ${h[0].step}</text><text x="${W - R}" y="${H - 8}" text-anchor="end">step ${h.at(-1).step.toLocaleString("en")}</text>
+    <path id="cross" stroke="var(--soft)" visibility="hidden"/><rect x="${L}" width="${W - L - R}" height="${H - B}" fill="transparent"/></svg>`;
+  const tip = element("div", "Error (cross-entropy loss), lower is better. Dotted: training stories.", "tip");
+  const rest = tip.textContent, svg = box.firstElementChild;
+  svg.onpointermove = (e) => {
+    const at = ((e.clientX - svg.getBoundingClientRect().left) / svg.clientWidth) * W;
+    const r = h.reduce((a, b) => (Math.abs(x(b.step) - at) < Math.abs(x(a.step) - at) ? b : a));
+    const cross = svg.querySelector("#cross");
+    cross.setAttribute("d", `M${x(r.step)} ${T}V${H - B}`);
+    cross.setAttribute("visibility", "visible");
+    tip.textContent = `Step ${r.step.toLocaleString("en")}: ${r.val.toFixed(3)} on unseen stories, ${r.train.toFixed(3)} on training stories`;
+  };
+  svg.onpointerleave = () => { svg.querySelector("#cross").setAttribute("visibility", "hidden"); tip.textContent = rest; };
+  if (!still) svg.querySelector("#line").animate([{ strokeDasharray: "0 1" }, { strokeDasharray: "1 0" }], 1800);
+  return [box, tip];
+}
+
+function drawStory(s) {
+  const pieces = [...TRACE.prompt, ...TRACE.steps.slice(0, written).map((t) => t.picked)];
+  const now = TRACE.steps[Math.min(written, TRACE.steps.length - 1)];
+  const attention = now.attention.slice(1);  // the first entry is the hidden "new story" mark
+  const brightest = Math.max(...attention);
+  $("story").className = "story" + (s.cut ? " cut" : "");
+  $("story").replaceChildren(...pieces.map((p, i) => {
+    const el = element("span", p, written && i === pieces.length - 1 ? "new" : "");
+    el.style.whiteSpace = "pre-wrap";
+    if (s.light && written < TRACE.steps.length) el.style.background = `rgba(var(--lamp), ${((attention[i] || 0) / brightest).toFixed(3)})`;
+    return el;
+  }));
+}
+
+function show(entering = true) {
+  const s = STEPS[step];
+  clearTimeout(timer);
+  if (entering) written = s.written || (s.write ? 1 : s.chart ? TRACE.steps.length : 0);
+  drawStory(s);
+  $("panel").replaceChildren(...(s.write ? bars(TRACE.steps[written - 1], true) : s.panel()));
+  $("title").textContent = s.title;
+  $("text").textContent = s.text;
+  $("count").textContent = `Step ${step + 1} of ${STEPS.length}`;
+  $("back").disabled = step === 0;
+  $("next").disabled = step === STEPS.length - 1;
+  if (step === STEPS.length - 1) playing = false;
+  $("play").textContent = playing ? "Pause" : step === STEPS.length - 1 ? "Replay" : "Play";
+  const writing = s.write && written < TRACE.steps.length;
+  if (writing && (playing || (entering && !still))) {
+    timer = setTimeout(() => { written++; show(false); }, written < 6 ? 900 : 260);
+  } else if (writing && still) { written = TRACE.steps.length; show(false);
+  } else if (playing) timer = setTimeout(() => { step++; show(); }, s.write ? 3000 : 6500);
+}
+$("play").onclick = () => {
+  if (!playing && step === STEPS.length - 1) step = 0;
+  playing = !playing;
+  show(!(STEPS[step].write && written > 1));
+};
+$("back").onclick = () => { playing = false; step--; show(); };
+$("next").onclick = () => { playing = false; step++; show(); };
+show();
+</script>
+</html>

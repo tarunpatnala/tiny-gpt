@@ -1,0 +1,28 @@
+[data]
+repo = "roneneldan/TinyStories"
+revision = "f54c09fd23315a6f9c86f9dc80f725de7d8f9c64"
+train_file = "data/train-00000-of-00004-2d5a1467fff1081b.parquet"  # a quarter of the dataset
+val_file = "data/validation-00000-of-00001-869c898b519ad725.parquet"
+tokenizer_stories = 50000  # enough to learn common word pieces
+
+[model]
+vocab_size = 4096
+context = 512
+dim = 384
+layers = 6
+heads = 6
+
+[train]
+seed = 7
+batch_size = 32
+steps = 8000
+learning_rate = 1e-3
+min_learning_rate = 1e-4
+warmup_steps = 200
+weight_decay = 0.1
+eval_every = 500
+eval_batches = 40
+
+[gates]  # `make evaluate` fails below these
+max_test_loss = 1.75
+max_copied_share = 0.05

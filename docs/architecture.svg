@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 302" role="img" aria-labelledby="t d" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+<title id="t">How tiny-gpt is built and used</title><desc id="d">Build: stories are cleaned, a tokenizer is trained, a 12 million parameter GPT is trained and then tested. Serve: a prompt is tokenized, the model predicts one token at a time and the text is streamed back.</desc>
+<style>.dot{fill:#b7791f}@media (prefers-reduced-motion:reduce){.dot{display:none}}</style>
+<rect width="960" height="302" rx="10" fill="#fff" stroke="#d5dadd"/>
+<path d="M178 93.0H210" stroke="#8a969c" stroke-width="1.5"/><path d="M208 89.0l7 4-7 4z" fill="#8a969c"/>
+<path d="M366 93.0H398" stroke="#8a969c" stroke-width="1.5"/><path d="M397 89.0l7 4-7 4z" fill="#8a969c"/>
+<path d="M555 93.0H586" stroke="#8a969c" stroke-width="1.5"/><path d="M586 89.0l7 4-7 4z" fill="#8a969c"/>
+<path d="M744 93.0H775" stroke="#8a969c" stroke-width="1.5"/><path d="M774 89.0l7 4-7 4z" fill="#8a969c"/>
+<circle class="dot" r="6"><animateMotion dur="9s" repeatCount="indefinite" path="M103 93.0H857"/></circle>
+<path d="M178 243.0H210" stroke="#8a969c" stroke-width="1.5"/><path d="M208 239.0l7 4-7 4z" fill="#8a969c"/>
+<path d="M366 243.0H398" stroke="#8a969c" stroke-width="1.5"/><path d="M397 239.0l7 4-7 4z" fill="#8a969c"/>
+<path d="M555 243.0H586" stroke="#8a969c" stroke-width="1.5"/><path d="M586 239.0l7 4-7 4z" fill="#8a969c"/>
+<path d="M744 243.0H775" stroke="#8a969c" stroke-width="1.5"/><path d="M774 239.0l7 4-7 4z" fill="#8a969c"/>
+<circle class="dot" r="6"><animateMotion dur="6s" repeatCount="indefinite" path="M103 243.0H857"/></circle>
+<path d="M857 122V152H480V207" fill="none" stroke="#3a4f9e" stroke-width="1.5" stroke-dasharray="5 4"><animate attributeName="stroke-dashoffset" from="18" to="0" dur="1.2s" repeatCount="indefinite"/></path><path d="M476 206h8l-4 7z" fill="#3a4f9e"/>
+<text x="668" y="145" font-size="12" text-anchor="middle" fill="#5b676d">checked model bundle</text>
+<text x="28" y="46" font-size="15" font-weight="600" fill="#2b3438">Build once</text>
+<rect x="28" y="64" width="150" height="58" rx="29.0" fill="#f3f5f6" stroke="#b9c2c7" stroke-width="1.5"/><text x="103" y="89" font-size="14" font-weight="600" text-anchor="middle" fill="#2b3438">TinyStories</text><text x="103" y="107" font-size="12" text-anchor="middle" fill="#5b676d">a quarter of the set</text>
+<rect x="216" y="64" width="150" height="58" rx="6" fill="#fff" stroke="#3a4f9e" stroke-width="1.5"/><text x="292" y="89" font-size="14" font-weight="600" text-anchor="middle" fill="#2b3438">Train tokenizer</text><text x="292" y="107" font-size="12" text-anchor="middle" fill="#5b676d">4,096 word pieces</text>
+<rect x="405" y="64" width="150" height="58" rx="6" fill="#fff" stroke="#3a4f9e" stroke-width="1.5"/><text x="480" y="89" font-size="14" font-weight="600" text-anchor="middle" fill="#2b3438">Train GPT</text><text x="480" y="107" font-size="12" text-anchor="middle" fill="#5b676d">12.2M parameters</text>
+<rect x="594" y="64" width="150" height="58" rx="6" fill="#fff" stroke="#3a4f9e" stroke-width="1.5"/><text x="668" y="89" font-size="14" font-weight="600" text-anchor="middle" fill="#2b3438">Export</text><text x="668" y="107" font-size="12" text-anchor="middle" fill="#5b676d">safetensors, checksums</text>
+<rect x="782" y="64" width="150" height="58" rx="6" fill="#3a4f9e" stroke="#3a4f9e" stroke-width="1.5"/><text x="857" y="89" font-size="14" font-weight="600" text-anchor="middle" fill="#fff">Test</text><text x="857" y="107" font-size="12" text-anchor="middle" fill="#fff">loss, copying, speed</text>
+<text x="28" y="196" font-size="15" font-weight="600" fill="#2b3438">Every story</text>
+<rect x="28" y="214" width="150" height="58" rx="29.0" fill="#f3f5f6" stroke="#b9c2c7" stroke-width="1.5"/><text x="103" y="239" font-size="14" font-weight="600" text-anchor="middle" fill="#2b3438">Prompt</text><text x="103" y="257" font-size="12" text-anchor="middle" fill="#5b676d">POST /stories</text>
+<rect x="216" y="214" width="150" height="58" rx="6" fill="#fff" stroke="#3a4f9e" stroke-width="1.5"/><text x="292" y="239" font-size="14" font-weight="600" text-anchor="middle" fill="#2b3438">Tokenize</text><text x="292" y="257" font-size="12" text-anchor="middle" fill="#5b676d">text to numbers</text>
+<rect x="405" y="214" width="150" height="58" rx="6" fill="#fff" stroke="#3a4f9e" stroke-width="1.5"/><text x="480" y="239" font-size="14" font-weight="600" text-anchor="middle" fill="#2b3438">Predict next token</text><text x="480" y="257" font-size="12" text-anchor="middle" fill="#5b676d">with key-value cache</text>
+<rect x="594" y="214" width="150" height="58" rx="6" fill="#fff" stroke="#b7791f" stroke-width="1.5"/><text x="668" y="239" font-size="14" font-weight="600" text-anchor="middle" fill="#2b3438">Pick one</text><text x="668" y="257" font-size="12" text-anchor="middle" fill="#5b676d">temperature, top-p</text>
+<rect x="782" y="214" width="150" height="58" rx="6" fill="#3a4f9e" stroke="#3a4f9e" stroke-width="1.5"/><text x="857" y="239" font-size="14" font-weight="600" text-anchor="middle" fill="#fff">Stream text</text><text x="857" y="257" font-size="12" text-anchor="middle" fill="#fff">until the story ends</text>
+</svg>
