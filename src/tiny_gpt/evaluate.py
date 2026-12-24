@@ -22,6 +22,8 @@ PROMPTS = [
 ]
 SAMPLES_PER_PROMPT = 10
 COPY_LENGTH = 20  # tokens in a row that count as copied
+REAL_STORIES = 1000  # unseen stories the copied share is compared with
+CPU_THREADS = 2  # the same as the server
 
 
 @torch.inference_mode()
@@ -66,6 +68,13 @@ def copied_share(samples: list[list[int]], train: np.ndarray, length: int) -> fl
     return float(np.isin(runs, wanted[found]).mean())
 
 
+def first_stories(tokens: np.ndarray, end_id: int, count: int) -> list[list[int]]:
+    """The first `count` stories, without their end markers."""
+    ends = np.flatnonzero(tokens == end_id)[:count]
+    starts = [0, *(ends[:-1] + 1)]
+    return [tokens[s:e].tolist() for s, e in zip(starts, ends, strict=True)]
+
+
 def main() -> None:
     config = load_config()
     train, test = load_tokens("train"), load_tokens("test")
@@ -74,6 +83,7 @@ def main() -> None:
     test_loss = full_loss(model, test, device)
 
     model.to("cpu")  # the server runs on CPU, so measure speed there
+    torch.set_num_threads(CPU_THREADS)
     samples, first_token, speeds = [], [], []
     for p, prompt in enumerate(PROMPTS):
         ids = tokenizer.encode(prompt)
@@ -87,6 +97,7 @@ def main() -> None:
             first_token.append((stamps[0] - start) * 1000)
             speeds.append((len(out) - 1) / (stamps[-1] - stamps[0]))
 
+    real = first_stories(test, tokenizer.end_id, REAL_STORIES)
     metrics = {
         "model_version": version,
         "parameters": model.parameter_count(),
@@ -96,7 +107,9 @@ def main() -> None:
         "copied_share": copied_share(
             [s for s in samples if len(s) >= COPY_LENGTH], train, COPY_LENGTH
         ),
-        "copied_share_of_real_stories": copied_share([test[:10_000].tolist()], train, COPY_LENGTH),
+        "copied_share_of_real_stories": copied_share(
+            [s for s in real if len(s) >= COPY_LENGTH], train, COPY_LENGTH
+        ),
         "cpu_tokens_per_second_p50": float(np.percentile(speeds, 50)),
         "cpu_first_token_ms_p50": float(np.percentile(first_token, 50)),
     }

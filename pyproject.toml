@@ -3,6 +3,9 @@ name = "tiny-gpt"
 version = "0.1.0"
 description = "A GPT written and trained from scratch: tokenizer, transformer, training loop and streaming API."
 readme = "README.md"
+license = "MIT"
+authors = [{ name = "Tarun Patnala" }]
+maintainers = [{ name = "Tarun Patnala" }]
 requires-python = ">=3.12,<3.13"
 # Only what the server needs. Training tools live in the "train" group.
 dependencies = [

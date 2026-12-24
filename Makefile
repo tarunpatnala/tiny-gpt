@@ -32,4 +32,4 @@ docker-build: ## Build the server image
 	docker build -t tiny-gpt .
 
 docker-run: ## Run the image with the model mounted read-only
-	docker run --rm --read-only --tmpfs /tmp --cap-drop ALL -p 8762:8000 -v "$(CURDIR)/artifacts/bundle:/model:ro" tiny-gpt
+	docker run --rm --read-only --tmpfs /tmp --cap-drop ALL -p 127.0.0.1:8762:8000 -v "$(CURDIR)/artifacts/bundle:/model:ro" tiny-gpt

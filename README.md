@@ -1,7 +1,7 @@
 # tiny-gpt
 
 A small GPT written from scratch: tokenizer, transformer, training loop and a streaming API.
-It writes short children's stories. Nothing here is imported from a model library, so every
+It writes short children's stories. It is built on PyTorch, with no model library, so every
 step can be read.
 
 ![How it is built and used](docs/architecture.svg)
@@ -15,10 +15,10 @@ real choices of the trained model.
 | | |
 |---|---|
 | Parameters | 12.2 million |
-| Training | 8,000 steps, 131 million tokens; about 35 minutes on an M5 Pro at the measured 62,000 tokens a second |
+| Training | 8,000 steps, 131 million tokens; about 45 minutes of running time on an M5 Pro, not counting one long pause |
 | Test loss | **1.55** (perplexity 4.7). A model that only sees the previous token: 3.63 |
-| Copied text | 0.5% of 20-token runs appear in the training data. For real unseen stories: 3.5% |
-| Speed on 2 CPU threads | about 990 tokens a second |
+| Copied text | 0.5% of 20-token runs appear in the training data. For 1,000 real unseen stories: 1.5% |
+| Speed on 2 CPU threads | about 1,000 tokens a second |
 
 20,758 stories were held out of training. Half of them picked the best checkpoint, and the
 other 10,379 gave the score above, so nothing was tuned against it.
@@ -64,10 +64,12 @@ The tests check what matters most: the model cannot see future tokens, generatio
 cache matches generation without it, any text survives a round trip through the tokenizer, and
 a small model can learn a batch by heart.
 
-## Built for production
+## Safety and serving
 
 - **Safe loading.** Weights ship as safetensors, which hold numbers only. A pickle file can run
   code when it loads. Checksums are checked at startup.
+- **Local by default.** The API has no login, so it listens only on this machine. Put it behind
+  authentication before exposing it.
 - **Bounded work.** At most 4 stories are written at once (`MAX_ACTIVE`). Anyone else gets a
   503 with `Retry-After`. A reader who disconnects frees their slot straight away; a test
   checks this with Python's garbage collector turned off.
@@ -83,6 +85,21 @@ a small model can learn a batch by heart.
 - It knows only TinyStories: simple words and simple plots. Ask about anything else and it
   will still tell a story.
 - It was trained on a quarter of the dataset. More data and a larger model would help most.
+
+## Licence and credits
+
+Created, owned and maintained by [Tarun Patnala](https://github.com/tarunpatnala). The code is
+under the [MIT licence](LICENSE).
+
+Data: [TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories) by Eldan and Li
+([paper](https://arxiv.org/abs/2305.07759)), under
+[CDLA-Sharing-1.0](https://cdla.dev/sharing-1-0/). Its stories were written by GPT-3.5 and GPT-4.
+The dataset is downloaded by `make data` and is not included here.
+
+Ideas used: [byte-pair encoding](https://arxiv.org/abs/1508.07909) (Sennrich et al.),
+[rotary positions](https://arxiv.org/abs/2104.09864) (Su et al.),
+[RMSNorm](https://arxiv.org/abs/1910.07467) (Zhang and Sennrich) and
+[SwiGLU](https://arxiv.org/abs/2002.05202) (Shazeer).
 
 ## Layout
 
@@ -100,6 +117,3 @@ src/tiny_gpt/
 docs/                    diagram, explainer, and the script that records its numbers
 reports/                 results and samples from the last run
 ```
-
-Data: [TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories) by Eldan and Li,
-CDLA-Sharing-1.0.

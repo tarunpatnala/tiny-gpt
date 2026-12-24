@@ -5,7 +5,7 @@
   "test_perplexity": 4.733,
   "bigram_loss": 3.6324,
   "copied_share": 0.0049,
-  "copied_share_of_real_stories": 0.0351,
-  "cpu_tokens_per_second_p50": 987.5611,
-  "cpu_first_token_ms_p50": 1.8213
+  "copied_share_of_real_stories": 0.0147,
+  "cpu_tokens_per_second_p50": 999.7589,
+  "cpu_first_token_ms_p50": 1.905
 }
