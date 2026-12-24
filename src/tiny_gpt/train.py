@@ -21,7 +21,7 @@ def pick_device() -> str:
 
 
 def learning_rate(step: int, cfg: dict) -> float:
-    """Climb for the warmup, then glide down along half a cosine wave."""
+    """Rise linearly during warmup, then fall along half a cosine wave."""
     if step < cfg["warmup_steps"]:
         return cfg["learning_rate"] * (step + 1) / cfg["warmup_steps"]
     done = (step - cfg["warmup_steps"]) / max(1, cfg["steps"] - cfg["warmup_steps"])

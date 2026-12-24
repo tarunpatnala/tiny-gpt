@@ -1,4 +1,4 @@
-"""Three questions: does it predict unseen text, does it copy, and is it fast enough?"""
+"""Measure test loss, copying from the training data, and speed on a CPU."""
 
 import json
 import math

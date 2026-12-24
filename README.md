@@ -1,14 +1,13 @@
 # tiny-gpt
 
-A small GPT written from scratch: tokenizer, transformer, training loop and a streaming API.
-It writes short children's stories. It is built on PyTorch, with no model library, so every
-step can be read.
+A 12-million-parameter GPT that writes short children's stories. The tokenizer, transformer,
+training loop and streaming API are written in Python and PyTorch, without a model library.
 
 ![How it is built and used](docs/architecture.svg)
 
-To watch it write a story one piece at a time, open
-[`docs/explainer.html`](docs/explainer.html) in a browser. It shows the real attention and the
-real choices of the trained model.
+To watch it write a story one token at a time, clone the repository and open
+[`docs/explainer.html`](docs/explainer.html) in a browser. The attention and probabilities
+there were recorded from the trained model.
 
 ## Results
 
@@ -24,10 +23,12 @@ real choices of the trained model.
 other 10,379 gave the score above, so nothing was tuned against it.
 
 Samples are in [`reports/samples.md`](reports/samples.md): the first story for each prompt,
-not hand-picked. The grammar is good and the stories hold together for a few sentences, then
-characters swap names and the plot wanders. That is what 12 million parameters can do.
+not hand-picked. The grammar is good, but after a few sentences characters swap names and the
+plot stops making sense.
 
 ## Use it
+
+The trained weights are not in the repository, so train the model before serving it.
 
 ```bash
 make setup
@@ -47,12 +48,12 @@ The story arrives as server-sent events, one `data:` line per piece of text, the
 
 ## How it works
 
-1. **Tokenizer** ([`tokenizer.py`](src/tiny_gpt/tokenizer.py)). Byte-pair encoding: start
-   with the 256 possible bytes, then keep joining the most common pair until there are 4,096
-   tokens. Any text can be encoded, even emoji.
-2. **Model** ([`model.py`](src/tiny_gpt/model.py)). 6 layers, 6 attention heads, 384 numbers
-   per token, and a context of 512 tokens. It uses the parts found in current large models:
-   rotary positions, RMSNorm, SwiGLU, and an input table that doubles as the output layer.
+1. **Tokenizer** ([`tokenizer.py`](src/tiny_gpt/tokenizer.py)). Byte-pair encoding. It starts
+   with the 256 possible bytes and joins the most common pair until there are 4,096 tokens. Any
+   text can be encoded, even emoji.
+2. **Model** ([`model.py`](src/tiny_gpt/model.py)). 6 layers, 6 attention heads, 384 numbers per
+   token, and a context of 512 tokens. It uses rotary positions, RMSNorm and SwiGLU, and the
+   input table is reused as the output layer.
 3. **Training** ([`train.py`](src/tiny_gpt/train.py)). AdamW with warmup and a cosine decay,
    bfloat16 on the GPU, and gradient clipping. Each step's batch depends only on the step
    number, so a resumed run sees exactly the data it would have seen anyway.
@@ -60,9 +61,9 @@ The story arrives as server-sent events, one `data:` line per piece of text, the
    new token costs one small step, not a pass over the whole story. Then temperature and top-p
    pick the next token.
 
-The tests check what matters most: the model cannot see future tokens, generation with the
-cache matches generation without it, any text survives a round trip through the tokenizer, and
-a small model can learn a batch by heart.
+The tests check that the model cannot see future tokens, that generation with the cache
+matches generation without it, that decoding encoded text returns the same text, and that a
+small model can overfit one batch.
 
 ## Safety and serving
 
@@ -82,8 +83,7 @@ a small model can learn a batch by heart.
 
 ## Limits
 
-- It knows only TinyStories: simple words and simple plots. Ask about anything else and it
-  will still tell a story.
+- It was trained only on TinyStories, so it answers every prompt with a simple story.
 - It was trained on a quarter of the dataset. More data and a larger model would help most.
 
 ## Licence and credits

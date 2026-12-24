@@ -46,7 +46,7 @@
 </style>
 
 <h1>How tiny-gpt writes a story</h1>
-<p>Recorded from the trained model. It only ever does one thing: guess the next piece of text.</p>
+<p>Recorded from the trained model, which guesses the next piece of text again and again.</p>
 
 <div class="caption" aria-live="polite"><h2 id="title"></h2><p id="text"></p></div>
 <div class="controls">
@@ -76,7 +76,7 @@ const STEPS = [
   { title: "Pick one", panel: () => bars(first, true), written: 1,
     text: `It draws at random, but likely pieces win more often. This time it drew “${visible(first.picked)}”, which had a ${percent(first.chance)} chance. Always taking the top piece would give the same story every time.` },
   { title: "Add it and start again", light: true, write: true,
-    text: "The new piece joins the text and the whole process repeats. Nothing is planned ahead: the story appears one guess at a time." },
+    text: "The new piece joins the text and the whole process repeats. The model does not write a plan first." },
   { title: "Where the guesses come from", chart: true, panel: curve,
     text: `Training began with 12.2 million random numbers. Each step showed the model real stories and nudged those numbers towards better guesses. Between step ${start.step.toLocaleString("en")} and step ${last.step.toLocaleString("en")}, its error on unseen stories fell from ${start.val.toFixed(2)} to ${last.val.toFixed(2)}.` },
 ];

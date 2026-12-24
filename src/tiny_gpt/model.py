@@ -55,7 +55,7 @@ class Cache:
 
 
 class Attention(nn.Module):
-    """Each token looks back at earlier tokens and gathers what is relevant."""
+    """Self-attention. Each token reads from itself and earlier tokens."""
 
     def __init__(self, cfg: ModelConfig, layer: int):
         super().__init__()
@@ -75,7 +75,7 @@ class Attention(nn.Module):
 
 
 class FeedForward(nn.Module):
-    """Each token thinks about what it gathered. One branch gates the other (SwiGLU)."""
+    """The feed-forward layer (SwiGLU). One branch scales the other."""
 
     def __init__(self, dim: int):
         super().__init__()
