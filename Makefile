@@ -24,9 +24,7 @@ serve: ## Run the API on port 8762
 	uv run uvicorn --factory tiny_gpt.serve:create_app --port 8762 --no-access-log
 
 check: ## Lint and test
-	uv run ruff format --check .
-	uv run ruff check .
-	uv run pytest
+	bash scripts/check.sh
 
 docker-build: ## Build the server image
 	docker build -t tiny-gpt .
