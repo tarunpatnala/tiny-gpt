@@ -5,9 +5,8 @@ training loop and streaming API are written in Python and PyTorch, without a mod
 
 ![How it is built and used](docs/architecture.svg)
 
-To watch it write a story one token at a time, clone the repository and open
-[`docs/explainer.html`](docs/explainer.html) in a browser. The attention and probabilities
-there were recorded from the trained model.
+[Watch it write a story one token at a time](https://tarunpatnala.github.io/tiny-gpt/explainer.html).
+The attention and probabilities on that page were recorded from the trained model.
 
 ## Results
 
